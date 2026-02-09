@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple Todo App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Todo App</h1>
+    <form id="todo-form">
+      <input type="text" id="todo-input" placeholder="Enter new todo" required>
+      <button type="submit">Add</button>
+    </form>
+    <ul id="todo-list"></ul>
+  </div>
+
+  <script>
+    const apiUrl = "http://127.0.0.1:8000/todos";
+
+    async function fetchTodos() {
+      const res = await fetch(apiUrl);
+      const todos = await res.json();
+      const list = document.getElementById("todo-list");
+      list.innerHTML = "";
+      todos.forEach(todo => {
+        const li = document.createElement("li");
+        li.className = todo.completed ? "completed" : "";
+        li.innerHTML = `
+          <span>${todo.title}</span>
+          <div>
+            <button onclick="toggleTodo(${todo.id})">Toggle</button>
+            <button onclick="deleteTodo(${todo.id})">Delete</button>
+          </div>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    document.getElementById("todo-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("todo-input").value;
+      await fetch(apiUrl, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({title})
+      });
+      document.getElementById("todo-input").value = "";
+      fetchTodos();
+    });
+
+    async function toggleTodo(id) {
+      await fetch(`${apiUrl}/${id}/toggle`, {method: "PUT"});
+      fetchTodos();
+    }
+
+    async function deleteTodo(id) {
+      await fetch(`${apiUrl}/${id}`, {method: "DELETE"});
+      fetchTodos();
+    }
+
+    fetchTodos();
+  </script>
+</body>
+</html>
